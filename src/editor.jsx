@@ -1,4 +1,5 @@
 import React,{useState,useRef,useLayoutEffect} from 'react'
+import {dueText} from './prep.js'
 import {X,Plus,ArrowLeft,Trash2,Copy,Link2,ChevronRight,PenLine} from 'lucide-react'
 import {schema,names,defaults,targets,relations,pointers,pair,active,create,link,index,remove,validate,now,dates,validateRow} from './domain.js'
 export function Modal({children,close,title,wide=false,small=false}){
@@ -21,6 +22,7 @@ return <section className="links"><h3><Link2/> Связи · {ls.length}</h3>
 {[...new Set(ls.map(({l,r:d})=>pair(r.t,d.t)==='DF'?l.relation:names[d.t]))].sort().map(g=><div key={g}><small>{g}</small>{ls.filter(({l,r:d})=>(pair(r.t,d.t)==='DF'?l.relation:names[d.t])===g).map(({l,r:d})=><div className="relation" key={l.id}>
 <div className="row"><button type="button" className="text grow" onClick={()=>open(d)}><b>{d.code}</b> {d.title}</button><button type="button" aria-label={'Изменить связь '+d.code} onClick={()=>editing(edit===l.id?'':l.id)}><PenLine/></button><button type="button" aria-label={'Убрать связь '+d.code} onClick={()=>{p.links=p.links.filter(v=>v.id!==l.id);change()}}><X/></button></div>
 {[r.t,d.t].includes('D')&&<div className="muted">{d.availability} · {l.at||'Фрагмент не указан'} {l.quote&&'«'+l.quote+'»'}</div>}{l.explanation}
+{r.t==='H'&&d.t==='T'&&<small>{dueText(d,r)}</small>}
 {edit===l.id&&<div className="fields">{Object.entries({...(pair(r.t,d.t)==='DF'?{relation:['Направление',relations]}:{}),...([r.t,d.t].includes('D')?{pointer:['Тип указателя',pointers],at:['Фрагмент'],quote:['Краткая цитата','area']}:{}),explanation:['Пояснение / роль','area']}).map(([k,[n,s]])=><Field key={k} id={k} name={n} spec={s} value={l[k]} change={v=>update(l,k,v)}/>)}<button type="button" onClick={()=>editing('')}>Свернуть</button></div>}
 </div>)}</div>)}
 <div className="row wrap"><Select label="Тип связи" options={targets(r.t).map(t=>[t,names[t]])} value={kind} onChange={v=>{set(v);choose('');search('')}}/><button type="button" onClick={()=>open(null,kind)}><Plus/>Создать и связать</button></div>
@@ -44,6 +46,11 @@ function set(k,v){r[k]=v;if(k==='precision'){for(let key in schema[t])if(!active
 function save(e){e.preventDefault()
 try{
 validateRow(r,t)
+if(t==='H'&&r.date!==p.rows.find(v=>v.id===r.id)?.date){
+let tasks=index(w).near(r,'T').map(({r:d})=>d.code+': '+dueText(d,r))
+if(tasks.length&&!confirm('Сроки не изменятся. Проверьте их:\n'+tasks.join('\n')+'\nСохранить дату?'))return
+}
+if(t==='C'&&index(w).near(r,'D').filter(x=>x.l.at.trim()).length<2&&!confirm('Указано меньше двух фрагментов. Оставить для дальнейшей проверки?'))return
 if(t==='D'&&fresh&&w.rows.some(v=>v!==r&&v.t==='D'&&v.title.trim()===r.title.trim()&&v.number===r.number&&v.date===r.date)&&!confirm('Возможно, такой материал уже добавлен. Всё равно создать?'))return
 if(t==='T'&&fresh&&r.hint&&w.rows.some(v=>v!==r&&v.t==='T'&&v.hint===r.hint&&!['Выполнено','Отменено'].includes(v.state))&&!confirm('У подсказки есть открытая задача. Создать ещё одну?'))return
 const keys=index(w).near(r).map(({l})=>JSON.stringify([l.a,l.b,l.relation,l.pointer,l.at,l.quote,l.explanation]))

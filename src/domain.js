@@ -1,11 +1,18 @@
 export const names={K:'Карточка дела',A:'Участник',E:'Событие',P:'Позиция',F:'Обстоятельство',D:'Материал'}
 export const sections={O:'Обзор дела',E:'Хронология',P:'Требования и возражения',F:'Матрица доказывания',D:'Материалы дела',A:'Участники',R:'Отчёты и экспорт',S:'Настройки и сохранение'}
 export const priority=['Обычный','Критический','Низкий']
+Object.assign(names,{C:'Противоречие',Q:'Вопрос',T:'Задача',H:'Заседание'})
+delete sections.R;delete sections.S
+Object.assign(sections,{C:'Противоречия',Q:'Вопросы',T:'Задачи',H:'Заседания',R:'Отчёты и экспорт',S:'Настройки и сохранение'})
 export const dates=['Неизвестна','Точная дата','Период','Месяц','Год','Приблизительно']
 export const relations=['Требует оценки','Поддерживает','Противоречит','Контекст']
 export const pointers=['Иное','Страница','Лист дела','Пункт','Время записи','Абзац']
 const dateFields={precision:['Точность даты',dates],date:['Дата','date'],end:['Конец периода','date'],partial:['Месяц или год'],label:['Описание даты'],time:['Время','time'],zone:['Часовой пояс (например, UTC+03:00)']}
 export const schema={
+ C:{description:['Описание','area'],reasons:['Возможные объяснения','area'],check:['Что установить','area'],state:['Состояние',['Открыто','Проверяется','Разрешено','Снято как несущественное']],resolution:['Обоснование закрытия','area'],closed:['Дата закрытия','date']},
+ Q:{recipient:['Адресат',['Доверитель','Эксперт / специалист','Другая сторона','Суд','Архив','Самостоятельная проверка']],description:['Подробности','area'],state:['Состояние',['Открыт','Ответ получен','Снят']],outcome:['Ответ','area']},
+ T:{description:['Действие','area'],expected:['Ожидаемый результат','area'],kind:['Вид задачи',['Иное','Спросить доверителя','Запросить материал','Проверить источник','Процессуальное действие','Подготовить позицию']],priority:['Приоритет',priority],assignee:['Ответственный'],due:['Срок','date'],state:['Состояние',['К выполнению','В работе','Ожидается ответ','Выполнено','Отменено']],outcome:['Фактический результат','area'],hint:['Ключ подсказки']},
+ H:{court:['Суд'],instance:['Инстанция'],number:['Номер дела'],date:['Дата','date'],time:['Время','time'],zone:['Часовой пояс (например, UTC+03:00)'],source:['Источник назначения'],state:['Состояние',['Планируется','Назначено по сведениям пользователя','Отложено','Завершено','Отменено']],agenda:['Ключевые вопросы','area'],plan:['Что заявить / проверить в заседании','area'],outcome:['Итоги','area']},
  K:{number:['Номер дела'],court:['Суд'],instance:['Инстанция'],category:['Категория спора'],stage:['Стадия'],role:['Наша роль'],goal:['Задача доверителя','area'],summary:['Краткая фабула','area'],plan:['Что заявить / проверить в заседании','area']},
  A:{role:['Процессуальная роль'],ours:['Наша сторона','check']},
  E:{...dateFields,nature:['Характер сведений',['Не оценено','Утверждение участника','Сведения из материала','Вывод суда','Рабочее предположение']],source:['Источник сведений'],description:['Описание события','area'],important:['Включить в ключевые события','check'],conflict:['Спорная датировка','check'],review:['Проверка',['Не оценено','Требует проверки','Проверено пользователем']]},
@@ -14,7 +21,7 @@ export const schema={
  D:{category:['Вид материала',['Другой','Договор','Приложение','Акт','Платёжный документ','Переписка','Фотоматериал','Судебный акт','Экспертное заключение','Показания']],number:['Номер документа'],...dateFields,author:['Автор'],sender:['Отправитель'],recipient:['Адресат'],origin:['Откуда получен'],received:['Дата получения','date'],medium:['Носитель',['Неизвестно','Оригинал','Копия','Скан','Электронный документ','Иное']],storage:['Расположение: папка, том, лист дела','area'],availability:['Доступность',['Неизвестно','Имеется','Запрошен','Не найден','Утрачен / недоступен']],review:['Проверка',['Не проверялся','Сверить реквизиты','Сверить подлинник','Проверен пользователем','Имеются замечания','Требуется проверка']],restricted:['Ограничение использования','check']}
 }
 for(const fields of Object.values(schema))Object.assign(fields,{tags:['Теги через запятую'],notes:['Внутренняя заметка','area']})
-export const pairs=['AE','AP','AF','EP','EF','DE','FP','DP','DF']
+export const pairs=['AE','AP','AF','EP','EF','DE','FP','DP','DF','CF','CD','CE','CT','DT','ET','FT','PT','HT','QT','CQ','DQ','EQ','FQ','PQ','HQ','EH','FH','DH','CH']
 export const pair=(a,b)=>[a,b].sort().join('')
 export const targets=t=>Object.keys(names).filter(k=>pairs.includes(pair(k,t)))
 export const now=()=>new Date().toISOString()
@@ -23,14 +30,14 @@ const meta=()=>({id:uuid(),created:now(),updated:now()})
 export const defaults=t=>Object.fromEntries(Object.entries(schema[t]).map(([k,[,spec]])=>[k,Array.isArray(spec)?spec[0]:spec==='check'?false:'']))
 export function blank(title='Новое дело',demo=false){return {schemaVersion:2,...meta(),title,demo,...defaults('K'),seq:Object.fromEntries([...Object.keys(names),'L'].map(k=>[k,0])),rows:[],links:[],dismissed:[]}}
 const code=(p,t)=>t+'-'+String(++p.seq[t]).padStart(3,'0')
-export function create(p,t,title='',fields={}){const r={...meta(),t,code:code(p,t),title,...defaults(t),...fields};p.rows.push(r);return r}
+export function create(p,t,title='',fields={}){const r={...meta(),t,code:code(p,t),title,...defaults(t),...(t==='T'?{assignee:'Я'}:{}),...fields};p.rows.push(r);return r}
 export function link(p,x,y,fields={}){const [a,b]=x.t<y.t?[x,y]:[y,x];const l={...meta(),code:code(p,'L'),a:a.id,b:b.id,relation:relations[0],pointer:pointers[0],at:'',quote:'',explanation:'',...fields};p.links.push(l);return l}
 export function index(p){
  const by=new Map(p.rows.map(r=>[r.id,r])),adj=new Map(p.rows.map(r=>[r.id,[]]))
  for(const l of p.links){adj.get(l.a).push({l,r:by.get(l.b)});adj.get(l.b).push({l,r:by.get(l.a)})}
  return {by,near:(r,t)=> (adj.get(r.id)||[]).filter(x=>!t||x.r.t===t)}
 }
-export function remove(p,r){p.rows=p.rows.filter(v=>v.id!==r.id);p.links=p.links.filter(v=>v.a!==r.id&&v.b!==r.id);p.dismissed=p.dismissed.filter(h=>!h.key.startsWith(r.id+':'))}
+export function remove(p,r){p.rows=p.rows.filter(v=>v.id!==r.id);p.links=p.links.filter(v=>v.a!==r.id&&v.b!==r.id);p.dismissed=p.dismissed.filter(h=>!h.key.startsWith(r.id+':'));for(let v of p.rows)if(v.hint?.startsWith(r.id+':'))v.hint=''}
 export const fmt=s=>s?s.split('-').reverse().join('.'):''
 export function dateText(r){let [u,d,s,m,y,a]=dates;return ({[u]:u,[d]:fmt(r.date),[s]:fmt(r.date)+' – '+fmt(r.end),[m]:r.partial?new Intl.DateTimeFormat('ru',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(r.partial+'-01T00:00Z')).replace(' г.',''):'',[y]:r.partial,[a]:'≈ '+r.label})[r.precision]+(r.time?' · '+r.time+' '+r.zone:'')}
 export function sorted(rows,reverse=false){
@@ -59,6 +66,7 @@ export function validateRow(r,t){
  if(i===5)check(r.label.trim(),'Опишите приблизительную дату')
  }
  if(r.time)check(r.date&&r.zone.trim(),'Укажите дату и часовой пояс')
+ if(t==='C'&&['Разрешено','Снято как несущественное'].includes(r.state))check(r.resolution.trim()&&r.closed,'Нужны дата и обоснование закрытия')
  if(r.dispute==='Признано другой стороной'||r.nature==='Вывод суда')check(r.source.trim(),'Необходим источник признания или вывода суда')
 }
 export function validate(p){
@@ -81,6 +89,7 @@ export function validate(p){
  check(a&&b&&pairs.includes(a.t+b.t),'Связь с отсутствующей или неподходящей записью')
  check(relations.includes(l.relation)&&pointers.includes(l.pointer)&&[l.at,l.quote,l.explanation].every(v=>str(v)),'Проверьте реквизиты связи')
  }
+ for(const r of p.rows)if(r.hint)check(by.has(r.hint.split(':')[0]),'Неизвестный источник задачи')
  for(const h of p.dismissed){exact(h,['key','reason','revision','when']);check(str(h.key,100)&&by.has(h.key.split(':')[0])&&str(h.reason)&&h.reason.trim()&&str(h.revision,50000)&&stamp(h.when))}
  check(new TextEncoder().encode(JSON.stringify(p)).length<=24000000,'Размер проекта превышает 24 МБ')
  return p

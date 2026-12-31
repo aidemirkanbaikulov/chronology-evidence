@@ -1,4 +1,8 @@
 import React,{useState,useMemo,useRef,useEffect} from 'react'
+import {Actions,extra} from './prepare.jsx'
+import {Importer} from './importer.jsx'
+import {docx} from './reports.js'
+import {openTask,openIssue,plan} from './prep.js'
 import {createRoot} from 'react-dom/client'
 import {Layers3,LayoutGrid,CalendarDays,Scale,Grid2X2,FolderOpen,Users,FileOutput,Settings2,Undo2,Download,FilePlus2,Menu,ShieldCheck,ChevronRight,BookOpen,PenLine,ArrowRight,Printer,FileSpreadsheet,GitCompare,SquareCheckBig,MessagesSquare,CalendarClock,LockKeyhole,X,AlertCircle} from 'lucide-react'
 import {index,sections,blank,validate,migrate,now,sorted,fmt,dateText,names} from './domain.js'
@@ -12,23 +16,24 @@ function download(data,name){
 const url=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}))
 let a=document.createElement('a');a.download=name;a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)
 }
-function Overview({p,ix,go,edit,add,commit}){
+function Overview({p,ix,go,edit,add,commit,notify}){
 const group=t=>p.rows.filter(r=>r.t===t),ds=group('D'),es=sorted(group('E')),fs=group('F')
-let stats=[['E','События',es.length],['F','Обстоятельства',fs.length],['F','Без материалов',fs.filter(r=>factual(r)&&!ix.near(r,'D').length).length,'Без материалов'],['D','Нужно получить',ds.filter(missing).length,'Получить']]
+let stats=[['E','События',es.length],['F','Обстоятельства',fs.length],['F','Без материалов',fs.filter(r=>factual(r)&&!ix.near(r,'D').length).length,'Без материалов'],['D','Нужно получить',ds.filter(missing).length,'Получить'],['C','Открытые противоречия',group('C').filter(openIssue).length,'Открытые'],['T','Открытые задачи',group('T').filter(openTask).length,'Открытые']]
 return <>
 <div className="heading"><div><h1>Обзор дела</h1><span className="muted">{[p.category,p.stage,p.court,p.instance,p.role].filter(Boolean).join(' · ')||'Укажите суд, стадию и вашу роль в карточке дела.'}</span></div><button onClick={()=>edit(p)}><PenLine/>Карточка дела</button></div>
 <div className="stats">{stats.map(([t,n,v,f])=><button key={n} onClick={()=>go(t,f||'')}><strong>{v}</strong><span>{n}</span></button>)}</div>
 <div className="columns"><div>
 <section className="panel"><div className="between"><h2>Предмет спора</h2><button className="text" onClick={()=>go('P')}>Все позиции <ArrowRight/></button></div><p>{p.summary||'Опишите предмет спора в карточке дела.'}</p>{group('P').slice(0,3).map(r=><div className="line" key={r.id}><small>{ix.near(r,'A').map(x=>x.r.title).join(', ')} · {r.kind}</small><Ref r={r} edit={edit}/></div>)}{!group('P').length&&<button onClick={()=>add('P')}>Добавить позицию</button>}</section>
 <section className="panel"><div className="between"><h2>Хронология</h2><button className="text" onClick={()=>go('E')}>Все события <ArrowRight/></button></div>{es.slice(0,6).map(r=><div className="line row" key={r.id}><small>{dateText(r)}</small><Ref r={r} edit={edit}/></div>)}{!es.length&&<button onClick={()=>add('E')}>Добавить событие</button>}</section></div>
-<div><section className="panel"><h2>Требует внимания</h2>{fs.filter(f=>markers(f,ix).length).slice(0,6).map(f=><div key={f.id} className="line"><Tag>{markers(f,ix)[0]}</Tag><Ref r={f} edit={edit}/></div>)}<button className="text" onClick={()=>go('F')}>Открыть матрицу <ArrowRight/></button></section>
+<div><Actions {...{p,ix,edit,go,add,commit,notify}}/>
 <section className="panel"><h2>Участники</h2>{group('A').slice(0,5).map(r=><div key={r.id} className="line"><Ref r={r} edit={edit}/></div>)}<button onClick={()=>add('A')}>Добавить участника</button></section></div></div>
 </>}
 function Reports({p,ix,filters,start,notify}){
 const [t,set]=useState(start||'E'),[priv,setPriv]=useState(false),[filtered,limit]=useState(!!start),[busy,wait]=useState(false)
-const f=filtered?filters[t]||{}:{}
+const [hid,selectH]=useState(''),[done,include]=useState(false)
+const f=filtered&&t!=='H'?filters[t]||{}:{}
 const rows=visible(p,ix,t,f)
-const table=useMemo(()=>report(p,t,rows,priv),[p,t,filtered,priv])
+const table=useMemo(()=>t==='H'?plan(p,hid,done,priv):report(p,t,rows,priv),[p,t,filtered,priv,hid,done])
 const note=Object.entries(f).filter(([k,v])=>v).map(([k,v])=>k==='reverse'?'Сначала новые':v).join(', ')||'Все записи'
 const heading=reportNames[t]
 const subtitle=[p.title,p.number,p.demo?'Вымышленное дело':'',new Date().toLocaleDateString('ru'),note].filter(Boolean).join(' · ')
@@ -40,10 +45,11 @@ try{await new Promise(r=>setTimeout(r,30));download(xlsx(full?matrices(p,priv):{
 return <>
 <div className="noprint"><h1>Отчёты и экспорт</h1>
 <section className="panel"><div className="row wrap"><Select label="Вид отчёта" options={Object.entries(reportNames)} value={t} onChange={v=>{set(v);limit(false)}}/>
-<label className="tick"><input type="checkbox" checked={filtered} onChange={e=>limit(e.target.checked)}/>Фильтры раздела</label>
+{t==='H'?<><Select label="Заседание" options={[[ '', 'Общая подготовка'],...p.rows.filter(r=>r.t==='H').map(r=>[r.id,r.code+' '+r.title])]} value={hid} onChange={selectH}/><label className="tick"><input type="checkbox" checked={done} onChange={e=>include(e.target.checked)}/>Выполненные задачи</label></>:<label className="tick"><input type="checkbox" checked={filtered} onChange={e=>limit(e.target.checked)}/>Фильтры раздела</label>}
 <label className="tick"><input type="checkbox" checked={priv} onChange={e=>setPriv(e.target.checked)}/>Внутренние заметки</label></div>
 <p>В отчёте: {table[0].join(', ')}. Полная книга содержит все записи и связи независимо от фильтров{priv?', включая внутренние заметки.':', без внутренних заметок.'}</p>
 <div className="row wrap"><button className="primary" onClick={()=>window.print()}><Printer/>Печать / PDF</button><button disabled={busy} onClick={()=>excel(false)}>XLSX отчёта</button><button disabled={busy} onClick={()=>excel(true)}><FileSpreadsheet/>{busy?'Подготовка…':'Полная книга XLSX'}</button></div>
+{t==='H'&&<button onClick={()=>{if(confirm(unprotected))download(docx(heading,subtitle,table),'Preparation.docx')}}>Рабочий лист DOCX</button>}
 <small>{unprotected} PDF формирует браузер. При печати отключите системные колонтитулы с адресом файла.</small></section></div>
 <section className="print"><h2>{heading}</h2><p>{subtitle}</p><div className="table"><table><thead><tr>{table[0].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{table.slice(1).map((row,i)=><tr key={i}>{row.map((v,j)=><td data-label={table[0][j]} key={j}>{v}</td>)}</tr>)}</tbody></table></div></section></>
 }
@@ -55,7 +61,7 @@ useEffect(()=>{function guard(e){if(dirty||modal?.type==='editor'){e.preventDefa
 function go(t,flag,report=''){if(flag!==undefined)filter(prev=>({...prev,[t]:{flag}}));begin(report);show(t);toggle(false);window.scrollTo(0,0)}
 function close(){popup(null)}
 function edit(r){popup({type:'editor',t:r.t||'K',id:r.id})}
-function add(t,fields={},refs=[]){popup({type:'editor',t,fields,refs})}
+function add(t,fields={},refs=[]){popup({type:'editor',t,fields:t==='H'?{court:p.court,instance:p.instance,number:p.number,...fields}:fields,refs})}
 function commit(next){next.updated=now();validate(next);past(p);project(next);status('Изменения не сохранены');close();notify('Изменения внесены в память вкладки')}
 function undo(){if(old){project(old);past(null);status('Изменения не сохранены');notify('Последнее действие отменено')}}
 function replace(next,mode){if(dirty&&!confirm('Изменения не сохранены. Сменить дело и потерять их?'))return
@@ -84,11 +90,13 @@ return <><input type="file" hidden aria-label="Выберите файл дел�
 <button onClick={undo} disabled={!old} title="Отменить последнее действие" aria-label="Отменить последнее действие"><Undo2/></button>
 <button onClick={open} aria-label="Открыть файл дела"><FolderOpen/><span>Открыть</span></button><button className="primary" onClick={save} aria-label="Сохранить файл дела"><Download/><span>Сохранить</span></button><button onClick={()=>go('R',undefined,reportNames[view]?view:'')} aria-label="Экспортировать отчёт"><FileOutput/><span>Экспорт</span></button></header>
 <div className="body">
+{view==='S'&&<section className="panel"><h2>Перенос данных</h2><button onClick={()=>popup({type:'table'})}>Импорт Excel / CSV</button></section>}
 {view==='O'?<Overview {...common}/>:view==='R'?<Reports {...common} filters={filters} start={start}/>:view==='S'?<>
 <h1>Настройки и сохранение</h1><section className="panel"><h2>Файл дела</h2><p>Данные находятся в памяти этой вкладки. Сохраните файл перед закрытием и проверьте загрузку. В приложении хранятся описания и указатели, а не исходные документы.</p><div className="row wrap"><button onClick={fresh}>Создать новое дело</button><button onClick={open}>Открыть файл дела</button><button className="primary" onClick={save}>Сохранить файл дела</button></div></section>
-<section className="panel"><h2>Конфиденциальность</h2><p>Сборка для тестирования на вымышленных данных. Нет синхронизации, автосохранения или передачи материалов. Расширения браузера и общие папки могут раскрывать данные. {unprotected}</p><p>Рабочая оценка принадлежит пользователю. Приложение не определяет достаточность доказательств и не рассчитывает сроки.</p></section></>:<List key={view} {...common} t={view} f={filters[view]||{}} set={f=>filter({...filters,[view]:f})} print={reportNames[view]?()=>go('R',undefined,view):null}/>}
+<section className="panel"><h2>Конфиденциальность</h2><p>Сборка для тестирования на вымышленных данных. Нет синхронизации, автосохранения или передачи материалов. Расширения браузера и общие папки могут раскрывать данные. {unprotected}</p><p>Рабочая оценка принадлежит пользователю. Приложение не определяет достаточность доказательств и не рассчитывает сроки.</p></section></>:<List extra={extra} key={view} {...common} t={view} f={filters[view]||{}} set={f=>filter({...filters,[view]:f})} print={reportNames[view]?()=>go('R',undefined,view):null}/>}
 </div></main>
 {modal?.type==='editor'&&<Editor p={p} request={modal} commit={commit} close={close}/>}
+{modal?.type==='table'&&<Importer p={p} commit={commit} close={close}/>}
 {modal?.type==='new'&&<Modal title="Новое дело" small close={close}><form onSubmit={e=>{e.preventDefault();let v=e.target.elements.title.value.trim();if(v)replace(blank(v),'Изменения не сохранены')}}><div className="scroll"><label>Название дела<input required pattern=".*\S.*" name="title" maxLength="2000"/></label><p>Начните с условного названия. Данные останутся только в памяти до сохранения файла.</p></div><footer><button type="button" onClick={close}>Отмена</button><button className="primary">Создать дело</button></footer></form></Modal>}
 {modal?.type==='migrate'&&<Modal title="Перенос v1" close={close}><div className="scroll"><h3>{modal.p.title}</h3><p>События: {modal.p.rows.filter(r=>r.t==='E').length}. Материалы: {modal.p.rows.filter(r=>r.t==='D').length}. Связи: {modal.p.links.length}. Уточнения в заметках. Обстоятельства создайте вручную.</p>{modal.warnings.map((v,i)=><p key={i}>{v}</p>)}<p>Сохраните результат отдельным файлом. Для исправлений отмените перенос.</p></div><footer><button onClick={close}>Отмена</button><button className="primary" onClick={()=>replace(modal.p,'Изменения не сохранены')}>Перенести</button></footer></Modal>}
 {busy&&<div className="busy">Чтение файла…</div>}{msg&&<div role="status" className="toast">{msg}</div>}</>

@@ -1,7 +1,7 @@
 import {schema,index,sorted,dateText,fmt,pair} from './domain.js'
 import {zipSync,strToU8} from 'fflate'
 export const sheets={E:'Хронология',P:'Позиции',F:'Обстоятельства',D:'Материалы',L:'Связи',C:'Противоречия',T:'Задачи',H:'Заседания',A:'Участники',Q:'Вопросы'}
-export const reportNames={E:'Хронология',F:'Матрица доказывания',D:'Реестр материалов'}
+export const reportNames={E:'Хронология',F:'Матрица доказывания',D:'Реестр материалов',H:'План подготовки к заседанию'}
 export const fields=(t,priv)=>Object.entries(schema[t]).filter(([k])=>priv||!['notes','hint'].includes(k))
 export const val=(v,s)=>typeof v==='boolean'?v?'Да':'Нет':s==='date'?fmt(v):v
 const ref=r=>r.code+' '+r.title
@@ -53,4 +53,17 @@ let files={
 }
 names.forEach((n,i)=>files['xl/'+paths[i]]=sheet(tables[n]))
 return pack(files)
+}
+export function docx(title,sub,rows){
+let body='',last=''
+function para(text,size=22,bold=false,color='233431',keep=false){
+return '<w:p><w:pPr>'+(keep?'<w:keepNext/>':'')+'<w:spacing w:before="'+(size>23?170:40)+'" w:after="55"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="'+size+'"/><w:color w:val="'+color+'"/>'+(bold?'<w:b/>':'')+'</w:rPr>'+String(text).split('\n').map(t=>'<w:t xml:space="preserve">'+esc(t)+'</w:t>').join('<w:br/>')+'</w:r></w:p>'
+}
+body=para(title,34,true,'145F50',true)+para(sub,21)+para('Рабочие сведения пользователя. Не является выводом суда.',20)
+for(let [group,label,value] of rows.slice(1)){
+if(last!==group){body+=para(group,26,true,'145F50',true);last=group}
+body+=para(label,22,true,'233431',!!value)
+if(value)body+=para(value)
+}
+return pack({'[Content_Types].xml':content([['word/document.xml','wordprocessingml.document.main']]),'_rels/.rels':rels([['word/document.xml','officeDocument']]),'word/document.xml':'<w:document xmlns:w="'+ns+'wordprocessingml/2006/main"><w:body>'+body+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1100" w:bottom="1100" w:left="1250" w:right="1100"/></w:sectPr></w:body></w:document>'})
 }
