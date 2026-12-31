@@ -2,13 +2,19 @@
 
 A local-first workspace for mapping a legal dispute. It connects events, claims, disputed facts, source fragments and follow-up tasks in a single case file. The interface is in Russian. [Руководство на русском](README.ru.md).
 
-**Test release 0.3.0.** Use fictional data only. The application does not decide whether a fact is proven, assign the burden of proof, or send case data to an AI service.
+**Test release 0.4.0.** Use fictional data only. The application does not decide whether a fact is proven, assign the burden of proof, or send case data to an AI service.
 
-[Download the offline build](https://github.com/aidemirkanbaikulov/chronology-evidence/releases/tag/v0.3.0) · [Sample evidence matrix (PDF)](examples/Matrix.pdf) · [Report a problem](https://github.com/aidemirkanbaikulov/chronology-evidence/issues)
+[Download the offline build](https://github.com/aidemirkanbaikulov/chronology-evidence/releases/tag/v0.4.0) · [Sample evidence matrix (PDF)](examples/Matrix.pdf) · [Report a problem](https://github.com/aidemirkanbaikulov/chronology-evidence/issues)
 
-Choose **Chronology-Offline-0.3.0.zip** under Assets, extract it, and open **Chronology.html** in a desktop browser. No installation or account is required. The sample dispute is already loaded.
+Choose **Chronology-Offline-0.4.0.zip** under Assets, extract it, and open **Chronology.html** in a desktop browser. No installation or account is required. The sample dispute is already loaded.
 
 ![Evidence matrix in the fictional repair dispute](docs/screenshots/matrix-1440.png)
+
+## Follow a source across a case
+
+Press Ctrl+K or Command+K and search for **F-002**. The first result is the disputed fact itself. Other results reference it. In the right pane, compare the letter and the inspection record. Select **H-001** as the destination to see one shortest path to the hearing. A path describes what was linked, not what was proven.
+
+![Traceable references in the fictional case](docs/screenshots/connections-1440.png)
 
 ## Why a graph instead of a spreadsheet?
 
@@ -36,6 +42,9 @@ Open **dist/Chronology.html** directly in a desktop browser. No web server, API 
 
 ## Data and privacy
 
+- Undo and redo are held only in memory (up to 30 changes each). After saving, use **Сверить копию** to read back a JSON or encrypted file and compare it without replacing the current case.
+- **План работы** highlights open tasks scheduled after a linked hearing. It never alters a date.
+- Text excerpts contain only manually chosen codes and titles plus your edits. Review every line: this is not automatic anonymization.
 - The active case lives in memory. Save explicitly before closing. The lock button exports an encrypted .case file. There is no password recovery.
 - Ordinary JSON includes private notes. PDF, DOCX and XLSX are not encrypted. Removing the notes column is not anonymization.
 - The application stores source references, not the original evidence files. Keep originals separately.
@@ -50,6 +59,7 @@ npm test
 npx playwright install chromium
 npm run e2e
 node tests/forms.js
+node tests/workflows.js
 ~~~
 
 See [test results](TEST-REPORT.md), [development notes](docs/DEVELOPMENT.md), [privacy boundaries](docs/SECURITY.md) and [contribution guidelines](CONTRIBUTING.md). Linux WebKit tests are not a substitute for Safari on macOS.

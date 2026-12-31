@@ -217,13 +217,14 @@ button.ref:hover span {
 }
 button.ref {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 4px 7px;
   line-height: 1.45;
   align-items: baseline;
 }
 .ref b,
 .text b {
+  flex: none;
   font-size: var(--s);
   color: var(--accent);
   white-space: nowrap;

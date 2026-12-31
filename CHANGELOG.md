@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 · Trace sources and verify saved cases
+
+- Search across records, quoted fragments and page references. Internal notes are opt-in. Trace one shortest path between records and create a linked task without leaving the search results.
+- Review dated tasks and hearings together. Surface deadlines after a linked hearing, restore dismissed prompts and sort undated tasks last.
+- Undo and redo up to 30 changes in the active tab. A new case clears the history. Reopen a saved JSON or encrypted copy for comparison without switching cases.
+- Create an editable, opt-in text excerpt. Changing the draft invalidates approval. Restricted materials are excluded from the picker. This does not anonymize text automatically.
+- Keep the v2 project format unchanged. Add unit and offline browser coverage, including the new workflows in GitHub Actions.
+
 ## 0.3.0 · First public test release
 
 This release combines three local development stages. There were no earlier public releases.
