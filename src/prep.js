@@ -1,5 +1,7 @@
 import { index, sorted, dateText, fmt, now, validate } from "./domain.js";
 export const openTask = (r) => !["Выполнено", "Отменено"].includes(r.state);
+export const dueOrder = (a, b) =>
+  Number(!a.due) - Number(!b.due) || a.due.localeCompare(b.due);
 export const openIssue = (r) =>
   !["Разрешено", "Снято как несущественное"].includes(r.state);
 export const missing = (r) => r.availability !== "Имеется";
@@ -202,7 +204,7 @@ export function plan(p, hid = "", done = false, priv = false) {
   for (let r of get("T")
     .filter((r) => !h || ix.near(r, "H").some((x) => x.r === h))
     .filter((v) => openTask(v) || (done && v.state === "Выполнено"))
-    .sort((a, b) => (a.due || "~").localeCompare(b.due || "~")))
+    .sort(dueOrder))
     add("Задачи", r, [
       r.state,
       r.assignee,

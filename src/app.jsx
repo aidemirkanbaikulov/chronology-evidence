@@ -1,5 +1,8 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { Lock } from "./lock.jsx";
+import { Explorer, Planner, Verify, Excerpt } from "./work.jsx";
+import { compareCopy, pushVersion } from "./work.js";
+import { Redo2, Search, CalendarRange, FileCheck2 } from "lucide-react";
 import { envelope } from "./vault.js";
 import { openProject } from "./domain.js";
 import { Actions, extra } from "./prepare.jsx";
@@ -62,6 +65,8 @@ import {
   missing,
 } from "./lists.jsx";
 const icons = {
+  X: Search,
+  W: CalendarRange,
   O: LayoutGrid,
   A: Users,
   E: CalendarDays,
@@ -201,7 +206,7 @@ function Overview({ p, ix, go, edit, add, commit, notify }) {
     </>
   );
 }
-function Reports({ p, ix, filters, start, notify }) {
+function Reports({ p, ix, filters, start, notify, excerpt }) {
   const [t, set] = useState(start || "E"),
     [priv, setPriv] = useState(false),
     [filtered, limit] = useState(!!start),
@@ -256,6 +261,13 @@ function Reports({ p, ix, filters, start, notify }) {
     <>
       <div className="noprint">
         <h1>Отчёты и экспорт</h1>
+        <section className="panel between wrap">
+          <div>
+            <h2>Выборочная выписка</h2>
+            <small>Соберите текст вручную и проверьте перед скачиванием.</small>
+          </div>
+          <button onClick={excerpt}>Составить выписку</button>
+        </section>
         <section className="panel">
           <div className="row wrap">
             <Select
@@ -404,14 +416,45 @@ function App() {
     [menu, toggle] = useState(false),
     [modal, popup] = useState(null),
     [state, status] = useState("Только в памяти"),
-    [old, past] = useState(null),
+    [old, past] = useState([]),
+    [future, forward] = useState([]),
     [msg, flash] = useState(""),
     [start, begin] = useState(""),
     [busy, work] = useState(false);
   const input = useRef(),
     timer = useRef(),
     ix = useMemo(() => index(p), [p]),
-    dirty = state === "Изменения не сохранены";
+    pending =
+      state === "Файл сформирован для скачивания" ||
+      state === "Защищённый файл сформирован",
+    dirty = state === "Изменения не сохранены" || pending;
+  useEffect(() => {
+    function key(e) {
+      if (
+        modal ||
+        busy ||
+        menu ||
+        e.defaultPrevented ||
+        e.altKey ||
+        (!e.ctrlKey && !e.metaKey)
+      )
+        return;
+      if (e.code === "KeyK") {
+        e.preventDefault();
+        if (view === "X") document.querySelector(".searchbar input")?.focus();
+        else go("X");
+        return;
+      }
+      if (e.target.closest?.("input,textarea,select,[contenteditable]")) return;
+      if (e.code === "KeyZ" || e.code === "KeyY") {
+        e.preventDefault();
+        if (e.shiftKey || e.code === "KeyY") redo();
+        else undo();
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
   useEffect(() => {
     if (!menu) return;
     const resize = () => {
@@ -438,7 +481,10 @@ function App() {
   }
   useEffect(() => {
     function guard(e) {
-      if (dirty || modal?.type === "editor") {
+      if (
+        dirty ||
+        ["editor", "excerpt", "new", "table"].includes(modal?.type)
+      ) {
         e.preventDefault();
         e.returnValue = true;
       }
@@ -479,28 +525,43 @@ function App() {
   function commit(next) {
     next.updated = now();
     validate(next);
-    past(p);
+    past(pushVersion(old, p));
+    forward([]);
     project(next);
     status("Изменения не сохранены");
     close();
     notify("Изменения внесены в память вкладки");
   }
   function undo() {
-    if (old) {
-      project(old);
-      past(null);
+    if (old.length) {
+      forward(pushVersion(future, p));
+      project(JSON.parse(old[0]));
+      past(old.slice(1));
       status("Изменения не сохранены");
       notify("Последнее действие отменено");
     }
   }
+  function redo() {
+    if (!future.length) return;
+    past(pushVersion(old, p));
+    project(JSON.parse(future[0]));
+    forward(future.slice(1));
+    status("Изменения не сохранены");
+    notify("Действие повторено");
+  }
   function replace(next, mode) {
     if (
       dirty &&
-      !confirm("Изменения не сохранены. Сменить дело и потерять их?")
+      !confirm(
+        pending
+          ? "Запись файла не проверена. Всё равно сменить дело?"
+          : "Изменения не сохранены. Сменить дело и потерять их?",
+      )
     )
       return;
     project(next);
-    past(null);
+    past([]);
+    forward([]);
     filter({});
     go("O");
     close();
@@ -522,7 +583,16 @@ function App() {
     status("Файл сформирован для скачивания");
     notify("Проверьте, что файл записан на диск");
   }
-  async function load(e) {
+  function verify(file) {
+    try {
+      const changes = compareCopy(p, file);
+      if (!changes.length) status("Совпадение копии проверено");
+      popup({ type: "verify", changes });
+    } catch (error) {
+      popup({ type: "verify", error: error.message });
+    }
+  }
+  async function load(e, compare = false) {
     const file = e.target.files[0];
     e.target.value = "";
     if (!file) return;
@@ -531,16 +601,32 @@ function App() {
       if (file.size > 33000000) throw Error("Файл больше 33 МБ");
       const value = JSON.parse(await file.text());
       if (value?.format === "case-vault") {
-        popup({ type: "lock", value: envelope(value) });
+        popup({ type: "lock", value: envelope(value), compare });
         return;
       }
       if (file.size > 24000000) throw Error("Открытый файл больше 24 МБ");
+      if (compare) {
+        if (value?.version === 1)
+          throw Error("Для сверки нужен файл текущего формата v2.");
+        verify(openProject(value));
+        return;
+      }
       if (value?.version === 1) {
         popup({ type: "migrate", ...migrate(value) });
         return;
       }
       replace(openProject(value), "Проект открыт");
     } catch (e) {
+      if (compare) {
+        popup({
+          type: "verify",
+          error:
+            e instanceof SyntaxError || e instanceof TypeError
+              ? "Проверьте формат файла."
+              : e.message,
+        });
+        return;
+      }
       notify(
         "Не удалось открыть файл. " +
           (e instanceof SyntaxError || e instanceof TypeError
@@ -591,9 +677,9 @@ function App() {
             let I = icons[k];
             return (
               <React.Fragment key={k}>
-                {["O", "R", "C"].includes(k) && (
+                {["O", "R", "W"].includes(k) && (
                   <small>
-                    {{ O: "Дело", R: "Инструменты", C: "Подготовка" }[k]}
+                    {{ O: "Дело", R: "Инструменты", W: "Подготовка" }[k]}
                   </small>
                 )}
                 <button
@@ -635,11 +721,19 @@ function App() {
           </div>
           <button
             onClick={undo}
-            disabled={!old}
-            title="Отменить последнее действие"
+            disabled={!old.length}
+            title={"Отменить · Ctrl+Z · доступно: " + old.length}
             aria-label="Отменить последнее действие"
           >
             <Undo2 />
+          </button>
+          <button
+            onClick={redo}
+            disabled={!future.length}
+            aria-label="Повторить действие"
+            title={"Повторить · Ctrl+Shift+Z · доступно: " + future.length}
+          >
+            <Redo2 />
           </button>
           <button onClick={open} aria-label="Открыть файл дела">
             <FolderOpen />
@@ -670,6 +764,21 @@ function App() {
           </button>
         </header>
         <div className="body">
+          {location.protocol !== "file:" && (
+            <div className="demoNotice noprint">
+              Онлайн-демонстрация · Только вымышленные данные. Для автономной
+              работы скачайте сборку из GitHub Releases.
+            </div>
+          )}
+          {pending && (
+            <div className="verifybar noprint">
+              <span>Файл подготовлен. Запись на диск пока не проверена.</span>
+              <button onClick={() => popup({ type: "verify" })}>
+                <FileCheck2 />
+                Сверить копию
+              </button>
+            </div>
+          )}
           {view === "S" && (
             <section className="panel">
               <h2>Перенос данных</h2>
@@ -678,10 +787,19 @@ function App() {
               </button>
             </section>
           )}
-          {view === "O" ? (
+          {view === "X" ? (
+            <Explorer {...common} />
+          ) : view === "W" ? (
+            <Planner {...common} />
+          ) : view === "O" ? (
             <Overview {...common} />
           ) : view === "R" ? (
-            <Reports {...common} filters={filters} start={start} />
+            <Reports
+              {...common}
+              filters={filters}
+              start={start}
+              excerpt={() => popup({ type: "excerpt" })}
+            />
           ) : view === "S" ? (
             <>
               <h1>Настройки и сохранение</h1>
@@ -695,6 +813,10 @@ function App() {
                 <div className="row wrap">
                   <button onClick={fresh}>Создать новое дело</button>
                   <button onClick={open}>Открыть файл дела</button>
+                  <button onClick={() => popup({ type: "verify" })}>
+                    <FileCheck2 />
+                    Сверить файл с делом
+                  </button>
                   <button className="primary" onClick={save}>
                     Сохранить файл дела · JSON
                   </button>
@@ -703,6 +825,34 @@ function App() {
                     Сохранить с паролем
                   </button>
                 </div>
+              </section>
+              <section className="panel">
+                <h2>История вкладки</h2>
+                <p>
+                  Отмена: {old.length} · Повтор: {future.length}. До 30 шагов в
+                  каждую сторону, для больших дел меньше. При смене дела история
+                  удаляется. Файл проекта её не содержит.
+                </p>
+                <small>
+                  Ctrl или ⌘ + K: поиск по делу. Вне полей ввода: Ctrl или ⌘ + Z
+                  для отмены, с Shift для повтора.
+                </small>
+                <button
+                  disabled={!old.length && !future.length}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Очистить историю отмены и повтора? Открытое дело не изменится.",
+                      )
+                    ) {
+                      past([]);
+                      forward([]);
+                      notify("История очищена");
+                    }
+                  }}
+                >
+                  Очистить историю
+                </button>
               </section>
               <section className="panel">
                 <h2>Конфиденциальность</h2>
@@ -733,6 +883,18 @@ function App() {
           )}
         </div>
       </main>
+      {modal?.type === "verify" && (
+        <Verify
+          p={p}
+          result={modal}
+          busy={busy}
+          close={close}
+          read={(e) => load(e, true)}
+        />
+      )}
+      {modal?.type === "excerpt" && (
+        <Excerpt p={p} close={close} download={download} />
+      )}
       {modal?.type === "editor" && (
         <Editor p={p} request={modal} commit={commit} close={close} />
       )}
@@ -744,7 +906,10 @@ function App() {
           p={p}
           value={modal.value}
           close={close}
-          onRead={(v) => replace(v, "Защищённый проект открыт")}
+          compare={modal.compare}
+          onRead={(v) =>
+            modal.compare ? verify(v) : replace(v, "Защищённый проект открыт")
+          }
           onSave={(v) => {
             download(JSON.stringify(v), "Project.case");
             close();

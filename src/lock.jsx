@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Modal } from "./editor.jsx";
 import { capable, seal, unseal } from "./vault.js";
-export function Lock({ p, value, close, onRead, onSave }) {
+export function Lock({ p, value, close, onRead, onSave, compare }) {
   const [busy, work] = useState(false),
     [err, fail] = useState("");
   async function run(e) {
@@ -25,7 +25,13 @@ export function Lock({ p, value, close, onRead, onSave }) {
   }
   return (
     <Modal
-      title={value ? "Открыть защищённый файл" : "Зашифрованная копия дела"}
+      title={
+        compare
+          ? "Сверить защищённую копию"
+          : value
+            ? "Открыть защищённый файл"
+            : "Зашифрованная копия дела"
+      }
       small
       close={() => !busy && close()}
     >

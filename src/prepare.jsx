@@ -11,6 +11,7 @@ import {
   dueText,
   today,
   openTask,
+  dueOrder,
 } from "./prep.js";
 export function Actions({ p, ix, edit, go, add, commit, notify }) {
   let hints = deriveHints(p),
@@ -18,9 +19,7 @@ export function Actions({ p, ix, edit, go, add, commit, notify }) {
     h =
       nextH(p) ||
       p.rows.find((r) => r.t === "H" && !r.date && r.state === "Планируется");
-  const tasks = p.rows
-    .filter((r) => r.t === "T" && openTask(r))
-    .sort((a, b) => (a.due || "~").localeCompare(b.due || "~"));
+  const tasks = p.rows.filter((r) => r.t === "T" && openTask(r)).sort(dueOrder);
   return (
     <div>
       <section className="panel">

@@ -65,18 +65,23 @@ try {
     log[name] = Math.round(performance.now() - t);
   };
   await measure("import", async () => {
-    await page
-      .locator("input[type=file]")
-      .first()
-      .setInputFiles({
-        name: "bulk.json",
-        mimeType: "application/json",
-        buffer: bytes,
-      });
+    await page.locator("input[type=file]").first().setInputFiles({
+      name: "bulk.json",
+      mimeType: "application/json",
+      buffer: bytes,
+    });
     await page.getByText("Нагрузочная проверка", { exact: true }).waitFor();
   });
   await measure("matrix", () => click("Матрица доказывания"));
   await measure("search", () => page.locator("[type=search]").fill("D-400"));
+  await measure("linkedSearch", async () => {
+    await click("Поиск и связи");
+    await page.locator(".searchbar [type=search]").fill("D-400");
+    await page
+      .locator("#connections .subject")
+      .filter({ hasText: "D-400" })
+      .waitFor();
+  });
   await measure("events", () => click("Хронология"));
   await measure("feed", () => click("Лента"));
   await measure("report", () => click("Отчёт"));

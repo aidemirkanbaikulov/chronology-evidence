@@ -19,3 +19,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
       - run: node tests/forms.js
+      - run: node tests/workflows.js

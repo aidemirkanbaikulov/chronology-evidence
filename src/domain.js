@@ -8,6 +8,7 @@ export const names = {
 };
 export const sections = {
   O: "Обзор дела",
+  X: "Поиск и связи",
   E: "Хронология",
   P: "Требования и возражения",
   F: "Матрица доказывания",
@@ -26,6 +27,7 @@ Object.assign(names, {
 delete sections.R;
 delete sections.S;
 Object.assign(sections, {
+  W: "План работы",
   C: "Противоречия",
   Q: "Вопросы",
   T: "Задачи",
