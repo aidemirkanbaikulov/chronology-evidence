@@ -1,0 +1,9 @@
+node_modules/
+dist/
+checks*/
+chrome/
+wk/
+rendered/
+*.case
+*.log
+.DS_Store
