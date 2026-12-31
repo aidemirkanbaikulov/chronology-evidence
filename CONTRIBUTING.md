@@ -1,6 +1,6 @@
 # Contributing
 
-This candidate is under review. Please wait for the project license before submitting code.
+Contributions are welcome under the [MIT license](LICENSE). Start with a reproducible example using fictional data. Never post real case records.
 
 ## Reproduce before proposing a change
 

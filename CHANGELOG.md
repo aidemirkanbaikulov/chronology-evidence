@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 · MIT distribution
+
+The source tree and offline package now include the MIT license. Updated the contribution guide and CI actions. The application HTML and case file formats are unchanged from 0.4.0.
+
 ## 0.4.0 · Trace sources and verify saved cases
 
 - Search across records, quoted fragments and page references. Internal notes are opt-in. Trace one shortest path between records and create a linked task without leaving the search results.

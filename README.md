@@ -2,11 +2,11 @@
 
 A local-first workspace for mapping a legal dispute. It connects events, claims, disputed facts, source fragments and follow-up tasks in a single case file. The interface is in Russian. [Руководство на русском](README.ru.md).
 
-**Test release 0.4.0.** Use fictional data only. The application does not decide whether a fact is proven, assign the burden of proof, or send case data to an AI service.
+**Test release 0.4.1.** Use fictional data only. The application does not decide whether a fact is proven, assign the burden of proof, or send case data to an AI service.
 
-[Download the offline build](https://github.com/aidemirkanbaikulov/chronology-evidence/releases/tag/v0.4.0) · [Sample evidence matrix (PDF)](examples/Matrix.pdf) · [Report a problem](https://github.com/aidemirkanbaikulov/chronology-evidence/issues)
+[Download the offline build](https://github.com/aidemirkanbaikulov/chronology-evidence/releases/tag/v0.4.1) · [Sample evidence matrix (PDF)](examples/Matrix.pdf) · [Report a problem](https://github.com/aidemirkanbaikulov/chronology-evidence/issues)
 
-Choose **Chronology-Offline-0.4.0.zip** under Assets, extract it, and open **Chronology.html** in a desktop browser. No installation or account is required. The sample dispute is already loaded.
+Choose **Chronology-Offline-0.4.1.zip** under Assets, extract it, and open **Chronology.html** in a desktop browser. No installation or account is required. The sample dispute is already loaded.
 
 ![Evidence matrix in the fictional repair dispute](docs/screenshots/matrix-1440.png)
 
@@ -68,6 +68,6 @@ See [test results](TEST-REPORT.md), [development notes](docs/DEVELOPMENT.md), [p
 
 Reproduce the file round trip on Safari, test keyboard navigation and screen readers, or help separate Russian labels from the stored schema for localization. Use synthetic examples and include expected versus observed behavior.
 
-## License status
+## License
 
-This public test release is pending a license decision. No open-source license has been granted yet. Dependency notices are in [docs/licenses](docs/licenses/).
+[MIT](LICENSE) · Copyright (c) 2026 Айдемиркан Байкулов. Third-party dependencies retain their respective [license notices](docs/licenses/).
