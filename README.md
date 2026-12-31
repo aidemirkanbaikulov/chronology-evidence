@@ -1,45 +1,63 @@
-# Хронология и доказательства
+# Chronology and Evidence
 
-Локальная тестовая версия 0.3.0. В ней можно составить хронологию, связать спорные обстоятельства с конкретными фрагментами материалов, организовать проверку и подготовить рабочий лист к заседанию. Все примеры вымышлены. До независимой проверки не вносите сведения, составляющие адвокатскую тайну.
+A local-first workspace for mapping a legal dispute. It connects events, claims, disputed facts, source fragments and follow-up tasks in a single case file. The interface is in Russian. [Руководство на русском](README.ru.md).
 
-## Запуск
+**Test release 0.3.0.** Use fictional data only. The application does not decide whether a fact is proven, assign the burden of proof, or send case data to an AI service.
 
-1. Распакуйте архив целиком в отдельную папку. Откройте **Chronology.html** в настольном Google Chrome. Не открывайте его внутри окна предпросмотра архива или почты. Устанавливать программу, подключаться к сети или запускать сервер не нужно.
-2. При запуске уже открыт учебный пример. Для работы с чистым делом выберите «Новое дело». Для продолжения прежнего нажмите «Открыть» и укажите файл JSON или .case. На узком экране разделы доступны через кнопку меню.
-3. Нажатие «Сохранить» в карточке меняет данные только в памяти. **Для записи на диск используйте верхнюю панель.** Кнопка с замком создаёт зашифрованную копию .case. Кнопка «Сохранить» с иконкой скачивания создаёт открытый JSON. Те же действия есть в «Настройки и сохранение».
-4. Проверьте наличие скачанного файла в выбранной папке. Откройте его во второй вкладке и убедитесь, что последние изменения на месте. Браузер не сообщает приложению, был ли файл действительно записан. Не закрывайте исходную вкладку до проверки.
+[Download the offline build](https://github.com/aidemirkanbaikulov/chronology-evidence/releases/tag/v0.3.0) · [Sample evidence matrix (PDF)](examples/Matrix.pdf) · [Report a problem](https://github.com/aidemirkanbaikulov/chronology-evidence/issues)
 
-## Первый проход по учебному делу
+Choose **Chronology-Offline-0.3.0.zip** under Assets, extract it, and open **Chronology.html** in a desktop browser. No installation or account is required. The sample dispute is already loaded.
 
-1. Перейдите в матрицу и откройте F-002. Письмо подрядчика и акт осмотра относятся к одному обстоятельству, но оценены по-разному. Откройте D-002 прямо из карточки, переименуйте его и нажмите «Применить», затем «Сохранить» в F-002. В реестре и хронологии изменится одна и та же запись.
-2. В «Материалах дела» нажмите «Материал», введите название. В блоке связей выберите тип «Обстоятельство», затем F-002 и «Связать». Введите направление и фрагмент. Ещё раз выберите тип и F-003, добавьте второе направление и другой фрагмент. Сохраните карточку.
-3. Снова откройте материал. Карандаш меняет конкретную связь, крестик рядом с ней убирает только связь. Корзина внизу удаляет саму запись после предупреждения. Стрелка в верхней панели отменяет одну последнюю операцию. Переход в другую карточку через связи не требует закрывать текущую. Применение вложенных правок завершается сохранением основной карточки.
-4. В обзоре найдите подсказку F-004. Создайте задачу и сохраните её. Повторное нажатие откроет существующую незавершённую задачу. Закройте её с результатом. Материал D-005 останется запрошенным: его получение отмечается вручную.
-5. В разделе «Заседания» откройте H-001 и задайте условные дату, время и часовой пояс. При необходимости свяжите с ним новые задачи. При переносе заседания даты задач не сдвигаются.
-6. Нажмите «Рабочий лист» в обзоре. Выберите конкретное заседание либо общую подготовку. При необходимости включите выполненные задачи. Просмотрите текст, проверьте, что внутренние заметки отключены, затем выберите DOCX, XLSX отчёта или «Печать / PDF».
+![Evidence matrix in the fictional repair dispute](docs/screenshots/matrix-1440.png)
 
-## Работа с собственным тестовым делом
+## Why a graph instead of a spreadsheet?
 
-- **Карточка дела.** Заполните предмет, цель, суд и роль. Участников удобнее занести под псевдонимами. После этого привяжите их к позициям и событиям через «Связи». При любом изменении проекта отметка вымышленного дела сохраняется. Для нового набора используйте «Новое дело», а не очистку демонстрации.
-- **Хронология.** Укажите точность даты, затем её значение. Для месяца используйте ГГГГ-ММ, для года ГГГГ. Приблизительную дату опишите словами. Неизвестная дата остаётся неизвестной. Дата материала и дата события вводятся независимо. Для рабочего листа отметьте ключевые события. «Отметки проверки» позволяют изменить отметку у выбранных событий с просмотром старого и нового значения.
-- **Позиции и матрица.** Отдельно внесите требования и возражения, выберите связанные с ними обстоятельства. В пояснении связи можно указать роль одного обстоятельства для каждой позиции. Для чисто правового вопроса не считается пробелом отсутствие документов. Признание и вывод суда требуют указания источника. Никакие поля не означают автоматического вывода о доказанности.
-- **Материалы.** Указывайте путь, том, лист или имя как текст. Приложение не копирует оригиналы и не открывает ссылки. Для нескольких фрагментов одного документа создайте несколько связей с ним. Отметка ограничения использования служит предупреждением, а не фильтром экспорта.
-- **Противоречия и вопросы.** Прикрепите к противоречию обстоятельство и два источника, уточните фрагменты. Укажите, что проверить. Для закрытия нужны дата и объяснение. Вопросы группируются по адресатам. Отправки сообщений нет.
-- **Подсказки.** Счётчики ведут в соответствующие списки. Если проверка избыточна, выберите «Не требуется» и введите причину. После изменения исходной записи подсказка может вернуться. Показатели не оценивают шансы на успех.
+A contractor says the work was finished. An inspection lists unfinished items. A letter may support what the contractor said, but not establish that the customer received it. Each relationship needs its own reference, direction and explanation.
 
-## Импорт и экспорт
+Open the fictional case and try this:
 
-В «Настройки и сохранение» выберите «Импорт Excel / CSV». Укажите таблицу с заголовками, лист или разделитель, вид записей и соответствие столбцов. Даты можно прочитать как ГГГГ-ММ-ДД, ДД.ММ.ГГГГ или целый номер дня Excel в системе 1900. Для пустых дат нужно явное разрешение. Проверяйте предварительный просмотр: столбцы без назначения не переносятся. Импорт добавляет новые строки, не объединяя совпадения. Повторный импорт создаст повторные записи.
+1. In **Матрица доказывания**, open F-002. Compare the contractor's letter D-002 with inspection record D-003.
+2. Open F-003. The same letter is context for the separate question of receipt. Edit the document once; both references resolve to the same record.
+3. In **Обзор дела**, create a task from F-004. Completing the task does not mark the missing document as received.
+4. Export a hearing worksheet or a workbook. The workbook keeps one row per relationship so a reviewer can follow each reference.
 
-В старом JSON v1 «Открыть» сначала покажет сводку. Материалы с одинаковыми названием и расположением в пределах переноса получают одну карточку с предупреждением. Проверьте неоднозначные строки и сохраните результат отдельным файлом. Полностью восстановить проект с идентификаторами и связями можно только из JSON версии 2 или защищённой копии, не из отчёта Excel.
+![Case overview](docs/screenshots/overview-1440.png)
 
-«Отчёт» в разделе применяет его текущие фильтры. Для полной выборки снимите «Фильтры раздела». Вся книга XLSX сохраняет все записи и отдельный лист связей независимо от фильтров. В отчёте конкретного заседания отбираются его задачи, к общей части относятся позиции, ключевые события, материалы и открытые противоречия дела. Для PDF выберите «Сохранить как PDF» в окне браузера, отключите системные колонтитулы с путём файла и проверьте разрывы страниц.
+## Build from source
 
-## Пределы и безопасность
+Use Node.js 20.20 or a newer compatible version. Installing dependencies requires network access. The built application does not.
 
-- **Хранение.** Автосохранения, облака и восстановления после сбоя нет. Держите несколько проверенных копий в защищённом месте. Два открытых файла не синхронизируются. Предупреждение о закрытии зависит от браузера.
-- **Пароль.** Выберите уникальную длинную парольную фразу, минимум 12 символов. Храните её отдельно в защищённом менеджере. Восстановить забытый пароль невозможно. При отсутствии Web Crypto не используйте открытый файл вместо защищённого.
-- **Передача.** Обычный JSON включает внутренние заметки. XLSX, DOCX и PDF также не зашифрованы. Заметки в отчётах отключены по умолчанию, но другие поля, пути, цитаты, запрос поиска, рабочие оценки и результаты задач могут раскрывать чувствительные сведения. Перед передачей нужен отдельный просмотр. Отключите общую синхронизацию папки загрузок.
-- **Лимиты.** JSON до 24 МБ, .case до 33 МБ, 10 000 записей и 50 000 связей. Импорт таблиц до 4 МБ, 2 000 строк данных и 80 столбцов. Для XLSX действуют дополнительные ограничения распаковки. Выбранный лист с формулами не принимается. XLSM и вложенные исполняемые объекты не поддерживаются.
+~~~sh
+npm ci
+npm run build
+~~~
 
-Примеры находятся в папке examples. В ней есть готовый проект, образец v1, таблица CSV и отчёты. В исходном проекте запуск сборки: npm ci, затем npm run build. Откройте dist/Chronology.html. Проверка: npm test, npx playwright install chromium, npm run e2e. Подробности в docs/DEVELOPMENT.md и TEST-REPORT.md.
+Open **dist/Chronology.html** directly in a desktop browser. No web server, API key or account is needed. All example files in [examples](examples/) are fictional. Try the [sample project](examples/Demo.json), [workbook](examples/Case.xlsx) or [hearing plan](examples/Preparation.pdf).
+
+## Data and privacy
+
+- The active case lives in memory. Save explicitly before closing. The lock button exports an encrypted .case file. There is no password recovery.
+- Ordinary JSON includes private notes. PDF, DOCX and XLSX are not encrypted. Removing the notes column is not anonymization.
+- The application stores source references, not the original evidence files. Keep originals separately.
+- No independent security review has been completed. Do not submit client data in reports, issues, pull requests or screenshots.
+
+## Reusable components and tests
+
+The [domain module](src/domain.js) validates typed links and dates without React or the DOM. [Preparation rules](src/prep.js) derive explicit checks and a hearing plan from the same data. [Report adapters](src/reports.js) build spreadsheets and word-processing documents. The browser UI is separate from these modules.
+
+~~~sh
+npm test
+npx playwright install chromium
+npm run e2e
+node tests/forms.js
+~~~
+
+See [test results](TEST-REPORT.md), [development notes](docs/DEVELOPMENT.md), [privacy boundaries](docs/SECURITY.md) and [contribution guidelines](CONTRIBUTING.md). Linux WebKit tests are not a substitute for Safari on macOS.
+
+## Where help is useful
+
+Reproduce the file round trip on Safari, test keyboard navigation and screen readers, or help separate Russian labels from the stored schema for localization. Use synthetic examples and include expected versus observed behavior.
+
+## License status
+
+This public test release is pending a license decision. No open-source license has been granted yet. Dependency notices are in [docs/licenses](docs/licenses/).
